@@ -29,6 +29,13 @@ allowBuilds:
 # GHSA-w3rx-r6r6-pgpr (ICNS parser infinite loop) is fixed in 2.0.3, so take
 # 2.0.3 and patch appdmg's one call site to the 2.x API.
 overrides:
+  # execa@1 (through appdmg) accepts cross-spawn ^6, and the lockfile from
+  # 2026-11-24 pinned 6.0.6, which predates the fix for GHSA-ghv9-86vm-4v8m
+  # (CVE-2026-137199) in 6.0.7. 6.0.10 is the newest 6.x: it adds 6.0.8's
+  # second batch-file injection fix (GHSA-w3gc-668g-rf8f) and 6.0.10's revert
+  # of the %~dp0 regression those escaping changes caused. Renovate ignores
+  # this directory, so this pin is what keeps the resolution from going back.
+  cross-spawn: 6.0.10
   image-size: 2.0.3
 
 patchedDependencies:
