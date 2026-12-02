@@ -1,0 +1,57 @@
+--- a/lib/install.js
++++ b/lib/install.js
+@@ -5,7 +5,7 @@
+ const { backOff } = require('exponential-backoff')
+ const tar = require('tar')
+ const path = require('path')
+-const { Transform, promises: { pipeline } } = require('stream')
++const { PassThrough, Transform, promises: { pipeline } } = require('stream')
+ const crypto = require('crypto')
+ const log = require('./log')
+ const semver = require('semver')
+@@ -223,21 +223,30 @@
+               throw new Error(`${res.status} response downloading ${release.tarballUrl}`)
+             }
+ 
+-            await pipeline(
+-              res.body,
+-              // content checksum
+-              new ShaSum((_, checksum) => {
+-                const filename = path.basename(release.tarballUrl).trim()
+-                contentShasums[filename] = checksum
+-                log.verbose('content checksum', filename, checksum)
+-              }),
+-              tar.extract({
+-                strip: 1,
+-                cwd: tarExtractDir,
+-                filter: isValid,
+-                onwarn
+-              })
+-            )
++            // tar 8 reads its input from a stream or file instead of being a
++            // pipeline stage, so keep pipeline() over a pass-through for the
++            // download errors this catch handles and let extract() read it.
++            const headers = new PassThrough()
++            const extracted = tar.extract({
++              input: headers,
++              strip: 1,
++              cwd: tarExtractDir,
++              filter: isValid,
++              onwarn
++            })
++            await Promise.all([
++              pipeline(
++                res.body,
++                // content checksum
++                new ShaSum((_, checksum) => {
++                  const filename = path.basename(release.tarballUrl).trim()
++                  contentShasums[filename] = checksum
++                  log.verbose('content checksum', filename, checksum)
++                }),
++                headers
++              ),
++              extracted
++            ])
+           } catch (err) {
+           // something went wrong downloading the tarball?
+             if (err.code === 'ENOTFOUND') {
