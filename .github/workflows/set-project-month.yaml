@@ -10,5 +10,5 @@ concurrency:
 
 jobs:
   set-month:
-    uses: datum-cloud/actions/.github/workflows/set-project-month.yaml@v1.33.1
+    uses: datum-cloud/actions/.github/workflows/set-project-month.yaml@v1.34.0
     secrets: inherit
