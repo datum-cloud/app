@@ -12,12 +12,6 @@ minimumReleaseAgeExclude:
 # Reject a version published with weaker provenance than the versions before it.
 trustPolicy: no-downgrade
 
-# semver 5.7.2 (through appdmg > execa@1 > cross-spawn@6) was published in
-# 2023 without the provenance that semver 6 and 7 releases carry, so
-# no-downgrade flags it. It is the last 5.x release and cross-spawn 6 needs ^5.
-trustPolicyExclude:
-  - semver@5.7.2
-
 # Dependencies whose install scripts may run; anything not listed is skipped.
 # appdmg needs both native addons (node-gyp builds) to write the DMG's Finder
 # metadata, so CI installs without --ignore-scripts.
@@ -36,6 +30,10 @@ overrides:
   # of the %~dp0 regression those escaping changes caused. Renovate ignores
   # this directory, so this pin is what keeps the resolution from going back.
   cross-spawn: 6.0.10
+  # cross-spawn@6 accepts semver ^5.5.0, and the lockfile pinned 5.7.2, which
+  # predates the fix for GHSA-rfgr-cjwv-66j6 in 5.7.3 (published 2026-11-02 with
+  # provenance). Renovate ignores this directory, so this pin holds the fix.
+  cross-spawn>semver: 5.7.3
   image-size: 2.0.3
   # node-gyp 13.1.0 is the newest release and still asks for tar ^7.5.7. The
   # newest 7.x, 7.5.24, still carries 17 advisories that only 8.0.x fixes, so
