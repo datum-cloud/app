@@ -12,12 +12,6 @@ minimumReleaseAgeExclude:
 # Reject a version published with weaker provenance than the versions before it.
 trustPolicy: no-downgrade
 
-# semver 5.7.2 (through appdmg > execa@1 > cross-spawn@6) was published in
-# 2023 without the provenance that semver 6 and 7 releases carry, so
-# no-downgrade flags it. It is the last 5.x release and cross-spawn 6 needs ^5.
-trustPolicyExclude:
-  - semver@5.7.2
-
 # Dependencies whose install scripts may run; anything not listed is skipped.
 # appdmg needs both native addons (node-gyp builds) to write the DMG's Finder
 # metadata, so CI installs without --ignore-scripts.
@@ -29,7 +23,28 @@ allowBuilds:
 # GHSA-w3rx-r6r6-pgpr (ICNS parser infinite loop) is fixed in 2.0.3, so take
 # 2.0.3 and patch appdmg's one call site to the 2.x API.
 overrides:
+  # execa@1 (through appdmg) accepts cross-spawn ^6, and the lockfile from
+  # 2026-11-24 pinned 6.0.6, which predates the fix for GHSA-ghv9-86vm-4v8m
+  # (CVE-2026-137199) in 6.0.7. 6.0.10 is the newest 6.x: it adds 6.0.8's
+  # second batch-file injection fix (GHSA-w3gc-668g-rf8f) and 6.0.10's revert
+  # of the %~dp0 regression those escaping changes caused. Renovate ignores
+  # this directory, so this pin is what keeps the resolution from going back.
+  cross-spawn: 6.0.10
+  # cross-spawn@6 accepts semver ^5.5.0, and the lockfile pinned 5.7.2, which
+  # predates the fix for GHSA-rfgr-cjwv-66j6 in 5.7.3 (published 2026-11-02 with
+  # provenance). Renovate ignores this directory, so this pin holds the fix.
+  cross-spawn>semver: 5.7.3
   image-size: 2.0.3
+  # node-gyp 13.1.0 is the newest release and still asks for tar ^7.5.7. The
+  # newest 7.x, 7.5.24, still carries 17 advisories that only 8.0.x fixes, so
+  # take 8.0.4 (published more than a day ago, so the release-age gate allows
+  # it) and patch node-gyp's header download below to tar 8's extract() API.
+  # node-gyp is the only package here that depends on tar.
+  node-gyp>tar: 8.0.4
 
 patchedDependencies:
   appdmg@0.6.6: patches/appdmg@0.6.6.patch
+  # tar 8 removed the stream mode of extract(); node-gyp 13.1.0 pipes the
+  # downloaded headers tarball into it. The patch passes the download stream as
+  # extract()'s input instead, keeping the checksum over the downloaded bytes.
+  node-gyp@13.1.0: patches/node-gyp@13.1.0.patch
