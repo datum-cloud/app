@@ -9,7 +9,7 @@
  const crypto = require('crypto')
  const log = require('./log')
  const semver = require('semver')
-@@ -223,21 +223,30 @@
+@@ -223,21 +223,35 @@
                throw new Error(`${res.status} response downloading ${release.tarballUrl}`)
              }
  
@@ -31,6 +31,8 @@
 +            // tar 8 reads its input from a stream or file instead of being a
 +            // pipeline stage, so keep pipeline() over a pass-through for the
 +            // download errors this catch handles and let extract() read it.
++            // Wait for both to settle, so nothing is still writing when the
++            // temp directory is removed, and report the download error first.
 +            const headers = new PassThrough()
 +            const extracted = tar.extract({
 +              input: headers,
@@ -39,7 +41,8 @@
 +              filter: isValid,
 +              onwarn
 +            })
-+            await Promise.all([
++            extracted.catch((err) => headers.destroy(err))
++            const results = await Promise.allSettled([
 +              pipeline(
 +                res.body,
 +                // content checksum
@@ -52,6 +55,8 @@
 +              ),
 +              extracted
 +            ])
++            const failed = results.find(({ status }) => status === 'rejected')
++            if (failed) throw failed.reason
            } catch (err) {
            // something went wrong downloading the tarball?
              if (err.code === 'ENOTFOUND') {

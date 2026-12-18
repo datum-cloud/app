@@ -188,7 +188,7 @@ overrides:
 
 patchedDependencies:
   appdmg@0.6.6: 0fa71436b7d966cb781b7503f56282c5ebe60b285044d2cf87e7d01f64f38c31
-  node-gyp@13.1.0: cceb4a1239d8ad2918acbe181bc53b5e2f343c62f943f4aa1a3a5f8f5b0d0859
+  node-gyp@13.1.0: b5e0844ee630423248404298b4260ff6b64d1b501861f532858d78b1fde7a30f
 
 importers:
 
@@ -200,7 +200,7 @@ importers:
     devDependencies:
       node-gyp:
         specifier: 13.1.0
-        version: 13.1.0(patch_hash=cceb4a1239d8ad2918acbe181bc53b5e2f343c62f943f4aa1a3a5f8f5b0d0859)
+        version: 13.1.0(patch_hash=b5e0844ee630423248404298b4260ff6b64d1b501861f532858d78b1fde7a30f)
 
 packages:
 
@@ -581,7 +581,7 @@ snapshots:
 
   nice-try@1.0.5: {}
 
-  node-gyp@13.1.0(patch_hash=cceb4a1239d8ad2918acbe181bc53b5e2f343c62f943f4aa1a3a5f8f5b0d0859):
+  node-gyp@13.1.0(patch_hash=b5e0844ee630423248404298b4260ff6b64d1b501861f532858d78b1fde7a30f):
     dependencies:
       env-paths: 2.2.1
       exponential-backoff: 3.1.3
