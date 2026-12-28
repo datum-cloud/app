@@ -39,7 +39,10 @@ postcard = "1"
 quinn = { version = "0.14", package = "iroh-quinn" }
 rand = "0.9"
 reqwest = { version = "0.12", features = ["rustls-tls", "json"] }
-rustls = { version = "0.23", features = ["ring"] }
+# From 0.23.49 a server can pick a key exchange group the client sent no key for,
+# and noq-proto mishandles the retry that follows, so clients are refused. Remove
+# the cap once noq-proto waits for the ALPN after a retry.
+rustls = { version = "0.23.48, <0.23.49", features = ["ring"] }
 serde = { version = "1", features = ["derive"] }
 semver = "1.0"
 serde_json = "1.0.145"
