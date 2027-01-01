@@ -610,6 +610,81 @@ async fn setup_diagnostics(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use iroh::EndpointAddr;
+    use rustls::crypto::{SupportedKxGroup, aws_lc_rs, aws_lc_rs::kx_group};
+
+    /// A dependency update can change which key exchange group the endpoint picks.
+    /// If the client sent no key for that group, the endpoint asks it to retry, and
+    /// noq-proto then reports the handshake before the ALPN is known, so iroh refuses
+    /// the connection. Each case is the group order of a client in use today.
+    #[tokio::test]
+    async fn listen_node_accepts_clients_in_use() {
+        let clients: [(&str, Vec<&'static dyn SupportedKxGroup>); 3] = [
+            (
+                "Go shell client",
+                vec![
+                    kx_group::X25519MLKEM768,
+                    kx_group::SECP256R1MLKEM768,
+                    kx_group::X25519,
+                    kx_group::SECP256R1,
+                    kx_group::SECP384R1,
+                ],
+            ),
+            (
+                "Rust client, ring, rustls before 0.23.48",
+                vec![kx_group::X25519, kx_group::SECP256R1, kx_group::SECP384R1],
+            ),
+            (
+                "Rust client, ring, rustls 0.23.48 and later",
+                vec![kx_group::SECP384R1, kx_group::X25519, kx_group::SECP256R1],
+            ),
+        ];
+
+        let dir = tempfile::tempdir().unwrap();
+        let repo = Repo::open_or_create(dir.path()).await.unwrap();
+        let node = ListenNode::new(repo).await.unwrap();
+        let port = node
+            .endpoint()
+            .bound_sockets()
+            .iter()
+            .find(|addr| addr.is_ipv4())
+            .unwrap()
+            .port();
+        // The clients know only the loopback address, so no relay or lookup is involved.
+        let addr = EndpointAddr::new(node.endpoint_id())
+            .with_ip_addr(SocketAddr::from(([127, 0, 0, 1], port)));
+
+        let mut refused = Vec::new();
+        for (name, kx_groups) in clients {
+            let mut provider = aws_lc_rs::default_provider();
+            provider.kx_groups = kx_groups;
+            let client = Endpoint::builder(presets::Empty)
+                .crypto_provider(Arc::new(provider))
+                .bind()
+                .await
+                .unwrap();
+            // The client finishes its handshake before the node has checked it, so wait
+            // for the proxy to answer. Nothing is exposed, so the answer is a refusal.
+            let exchange = async {
+                let conn = client.connect(addr.clone(), IROH_HTTP_CONNECT_ALPN).await?;
+                let (mut send, mut recv) = conn.open_bi().await.anyerr()?;
+                send.write_all(b"CONNECT 127.0.0.1:9 HTTP/1.1\r\nHost: 127.0.0.1:9\r\n\r\n")
+                    .await
+                    .anyerr()?;
+                let mut status = [0u8; 12];
+                recv.read_exact(&mut status).await.anyerr()?;
+                n0_error::Ok(String::from_utf8_lossy(&status).into_owned())
+            };
+            match tokio::time::timeout(Duration::from_secs(10), exchange).await {
+                Ok(Ok(status)) if status.starts_with("HTTP/1.1 4") => {}
+                Ok(Ok(status)) => refused.push(format!("{name}: unexpected answer {status:?}")),
+                Ok(Err(err)) => refused.push(format!("{name}: {err:#}")),
+                Err(_) => refused.push(format!("{name}: timed out")),
+            }
+            client.close().await;
+        }
+        assert!(refused.is_empty(), "refused clients: {refused:#?}");
+    }
 
     #[test]
     fn parse_relay_urls_accepts_bare_hostnames() {
