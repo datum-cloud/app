@@ -185,7 +185,7 @@ overrides:
   cross-spawn: 6.0.10
   cross-spawn>semver: 5.7.3
   image-size: 2.0.3
-  node-gyp>tar: 8.0.4
+  node-gyp>tar: 8.2.4
 
 patchedDependencies:
   appdmg@0.6.6: 0fa71436b7d966cb781b7503f56282c5ebe60b285044d2cf87e7d01f64f38c31
@@ -411,8 +411,8 @@ packages:
     resolution: {integrity: sha512-7FCwGGmx8mD5xQd3RPUvnSpUXHM3BWuzjtpD4TXsfcZ9EL4azvVVUscFYwD9nx8Kh+uCBC00XBtAykoMHwTh8Q==}
     engines: {node: '>=0.10.0'}
 
-  tar@8.0.4:
-    resolution: {integrity: sha512-efl2GHJOnqAV5jVrxbM8T3KrLyCAdcwtqF7tJOEJAe1S8rUJSkGrPu6nSZLJP6/KE7U2hDpMcktnKLx3iPwcZQ==}
+  tar@8.2.4:
+    resolution: {integrity: sha512-AuMVS/ogNu+hQOm99w0Xp5ploZmO7EbPxXEV7hwy3E5IWj5eRdoO8CaXRdHHhascsTVN7DcGrVTb/YWpOajjiw==}
     engines: {node: '>=22'}
 
   tinyglobby@0.2.17:
@@ -590,7 +590,7 @@ snapshots:
       nopt: 10.0.1
       proc-log: 7.0.0
       semver: 7.8.6
-      tar: 8.0.4
+      tar: 8.2.4
       tinyglobby: 0.2.17
       undici: 8.13.1
       which: 7.0.0
@@ -649,7 +649,7 @@ snapshots:
 
   strip-eof@1.0.0: {}
 
-  tar@8.0.4: {}
+  tar@8.2.4: {}
 
   tinyglobby@0.2.17:
     dependencies:
