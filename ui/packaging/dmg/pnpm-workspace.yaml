@@ -35,12 +35,10 @@ overrides:
   # provenance). Renovate ignores this directory, so this pin holds the fix.
   cross-spawn>semver: 5.7.3
   image-size: 2.0.3
-  # node-gyp 13.1.0 is the newest release and still asks for tar ^7.5.7. The
-  # newest 7.x, 7.5.24, still carries 17 advisories that only 8.0.x fixes, so
-  # take 8.0.4 (published more than a day ago, so the release-age gate allows
-  # it) and patch node-gyp's header download below to tar 8's extract() API.
-  # node-gyp is the only package here that depends on tar.
-  node-gyp>tar: 8.0.4
+  # node-gyp 13.1.0 asks for tar ^7.5.7. tar 8.2.4 clears every advisory that
+  # affects 8.0.4. The patch below keeps node-gyp's
+  # header download on tar 8's extract() API. node-gyp is the only tar requester.
+  node-gyp>tar: 8.2.4
 
 patchedDependencies:
   appdmg@0.6.6: patches/appdmg@0.6.6.patch
